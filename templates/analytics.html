@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}Analytics — GoalForge{% endblock %}
+
+{% block head %}
+<style>
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+  @media(max-width:768px){ .analytics-grid { grid-template-columns: 1fr; } }
+  .chart-box { position: relative; height: 260px; }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 0.25rem; }
+  .page-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+
+  .cat-stat-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0; border-bottom: 1px solid var(--border); }
+  .cat-stat-row:last-child { border-bottom: none; }
+  .cat-name { font-weight: 600; font-size: 0.875rem; min-width: 80px; }
+  .cat-bar-wrap { flex: 1; background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+  .cat-bar { height: 100%; border-radius: 99px; }
+  .cat-pct { font-size: 0.8rem; color: var(--muted); min-width: 35px; text-align: right; }
+
+  .insight-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem 1.15rem; display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: 0.65rem;
+  }
+  .insight-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .insight-text { font-size: 0.875rem; line-height: 1.5; }
+  .insight-text strong { display: block; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">📊 Analytics</div>
+<p class="page-sub">Insights into your progress and habits</p>
+
+<div class="analytics-grid">
+  <!-- Weekly activity -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Weekly Activity (last 4 weeks)</span></div>
+    <div class="chart-box">
+      <canvas id="weeklyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Goal status pie -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Goal Status Breakdown</span></div>
+    <div class="chart-box">
+      <canvas id="statusChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Category completion -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Completion by Category</span></div>
+    {% set cat_stats = cat_stats|tojson|tojson %}
+    <div id="cat-bars">
+      {% set cs = cat_stats | replace('"','') %}
+    </div>
+    <div id="catBarsContainer"></div>
+  </div>
+
+  <!-- Insights -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">💡 Insights</span></div>
+
+    {% set completed_goals = goals|selectattr('completed')|list %}
+    {% set overdue_goals = goals|selectattr('status','equalto','overdue')|list %}
+    {% set total = goals|length %}
+
+    <div class="insight-card">
+      <span class="insight-icon">🏆</span>
+      <div class="insight-text">
+        <strong>{{ completed_goals|length }} of {{ total }} goals completed</strong>
+        {% if total > 0 %}{{ ((completed_goals|length / total)*100)|round|int }}% overall completion rate{% endif %}
+      </div>
+    </div>
+
+    {% if overdue_goals %}
+    <div class="insight-card" style="border-color:rgba(248,113,113,0.3)">
+      <span class="insight-icon">⚠️</span>
+      <div class="insight-text">
+        <strong>{{ overdue_goals|length }} overdue goal{{ 's' if overdue_goals|length != 1 }}</strong>
+        Review and update your deadlines or log progress now.
+      </div>
+    </div>
+    {% endif %}
+
+    {% set on_track = goals|selectattr('status','equalto','on-track')|list %}
+    {% if on_track %}
+    <div class="insight-card" style="border-color:rgba(124,110,245,0.3)">
+      <span class="insight-icon">🚀</span>
+      <div class="insight-text">
+        <strong>{{ on_track|length }} goal{{ 's' if on_track|length != 1 }} on track (75%+ done)</strong>
+        You're in the final stretch — keep going!
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="insight-card" style="border-color:rgba(52,211,153,0.3)">
+      <span class="insight-icon">⚡</span>
+      <div class="insight-text">
+        <strong>Level {{ user.level }} · {{ user.xp }} XP earned</strong>
+        Complete more goals to level up and earn more XP.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const weeklyLabels = {{ weekly_labels|safe }};
+const weeklyCounts = {{ weekly_counts|safe }};
+const catStats = {{ cat_stats|safe }};
+
+// Weekly chart
+const wCtx = document.getElementById('weeklyChart').getContext('2d');
+new Chart(wCtx, {
+  type: 'bar',
+  data: {
+    labels: weeklyLabels.length ? weeklyLabels : ['No data'],
+    datasets: [{
+      label: 'Updates logged',
+      data: weeklyCounts.length ? weeklyCounts : [0],
+      backgroundColor: 'rgba(124,110,245,0.6)',
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a2a3a' }, ticks: { color: '#6b6b85', font: { family: 'Space Grotesk' } } },
+      y: { grid: { color: '#2a2a3a' }, ticks: { color: '#6b6b85', font: { family: 'Space Grotesk' }, stepSize: 1 } }
+    }
+  }
+});
+
+// Status pie
+const statuses = { completed: 0, 'in-progress': 0, overdue: 0, 'on-track': 0 };
+{% for g in goals %}
+statuses['{{ g.status }}'] = (statuses['{{ g.status }}'] || 0) + 1;
+{% endfor %}
+
+const sCtx = document.getElementById('statusChart').getContext('2d');
+new Chart(sCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Completed', 'In Progress', 'Overdue', 'On Track'],
+    datasets: [{
+      data: [statuses.completed, statuses['in-progress'], statuses.overdue, statuses['on-track']],
+      backgroundColor: ['#34d399', '#fbbf24', '#f87171', '#7c6ef5'],
+      borderWidth: 0, hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '60%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#6b6b85', font: { family: 'Space Grotesk', size: 11 }, padding: 12 }
+      }
+    }
+  }
+});
+
+// Category bars
+const palette = ['#7c6ef5','#4fc3f7','#f472b6','#34d399','#fbbf24','#f87171'];
+const catContainer = document.getElementById('catBarsContainer');
+if (Object.keys(catStats).length === 0) {
+  catContainer.innerHTML = '<p style="color:var(--muted);font-size:.875rem">No goals yet.</p>';
+} else {
+  Object.entries(catStats).forEach(([cat, data], i) => {
+    const pct = data.total > 0 ? Math.round((data.done / data.total) * 100) : 0;
+    catContainer.innerHTML += `
+      <div class="cat-stat-row">
+        <div class="cat-name">${cat}</div>
+        <div class="cat-bar-wrap">
+          <div class="cat-bar" style="width:${pct}%;background:${palette[i % palette.length]}"></div>
+        </div>
+        <div class="cat-pct">${data.done}/${data.total}</div>
+      </div>`;
+  });
+}
+</script>
+{% endblock %}

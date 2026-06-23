@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GoalForge — Personal Goal Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #2a2a3a;
+      --accent: #7c6ef5;
+      --accent2: #4fc3f7;
+      --success: #34d399;
+      --text: #e8e8f0;
+      --muted: #6b6b85;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* grid bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(124,110,245,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,110,245,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 4rem;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+
+    .nav-right { display: flex; gap: 0.75rem; }
+
+    .btn {
+      padding: 0.5rem 1.25rem; border-radius: 8px; font-size: 0.875rem;
+      font-weight: 600; cursor: pointer; border: none; text-decoration: none;
+      font-family: 'Space Grotesk', sans-serif; transition: all .2s; display: inline-block;
+    }
+
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #6a5ee0; transform: translateY(-1px); }
+    .btn-lg { padding: 0.85rem 2rem; font-size: 1rem; border-radius: 10px; }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 7rem 2rem 5rem;
+      position: relative;
+    }
+
+    .hero-glow {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -60%);
+      width: 600px; height: 400px;
+      background: radial-gradient(ellipse, rgba(124,110,245,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(124,110,245,0.1); border: 1px solid rgba(124,110,245,0.3);
+      border-radius: 99px; padding: 0.35rem 1rem;
+      font-size: 0.8rem; font-weight: 600; color: var(--accent);
+      text-transform: uppercase; letter-spacing: .06em;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3rem, 7vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    h1 .accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 520px; margin: 0 auto 2.5rem; line-height: 1.65;
+    }
+
+    .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+    /* FEATURES */
+    .features {
+      max-width: 1000px; margin: 6rem auto;
+      padding: 0 2rem;
+    }
+
+    .section-label {
+      text-align: center; color: var(--muted); font-size: 0.8rem;
+      font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+      text-align: center; margin-bottom: 3rem;
+    }
+
+    .feature-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      transition: border-color .2s, transform .2s;
+    }
+
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+
+    .feature-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 1rem;
+    }
+
+    .feature-card h3 { font-weight: 700; margin-bottom: 0.5rem; font-size: 1rem; }
+    .feature-card p { color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
+
+    /* STATS */
+    .stats-row {
+      display: flex; justify-content: center; gap: 3rem; flex-wrap: wrap;
+      padding: 4rem 2rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin: 0 auto;
+      max-width: 700px;
+    }
+
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+
+    /* CTA */
+    .cta {
+      text-align: center; padding: 6rem 2rem;
+    }
+
+    .cta h2 { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; margin-bottom: 1rem; }
+    .cta p { color: var(--muted); margin-bottom: 2rem; }
+
+    footer {
+      text-align: center; padding: 2rem;
+      color: var(--muted); font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">⚡ GoalForge</a>
+  <div class="nav-right">
+    <a href="{{ url_for('login') }}" class="btn btn-ghost">Sign in</a>
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Get started free</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow">🚀 Your Personal Achievement Engine</div>
+  <h1>Turn Goals into<br><span class="accent">Real Results</span></h1>
+  <p class="hero-sub">Set targets, track progress, earn XP, and crush every milestone — GoalForge keeps you locked in and leveling up.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Start for free →</a>
+    <a href="{{ url_for('login') }}" class="btn btn-ghost btn-lg">Sign in</a>
+  </div>
+</section>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-num">5+</div><div class="stat-label">Goal Categories</div></div>
+  <div class="stat"><div class="stat-num">XP</div><div class="stat-label">Gamified Progress</div></div>
+  <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Milestones per Goal</div></div>
+  <div class="stat"><div class="stat-num">📊</div><div class="stat-label">Live Analytics</div></div>
+</div>
+
+<section class="features">
+  <p class="section-label">Everything you need</p>
+  <h2 class="section-title">Built for serious goal-setters</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(124,110,245,0.15)">🎯</div>
+      <h3>Smart Goal Creation</h3>
+      <p>Define goals with custom targets, units, deadlines, and priority levels. Add milestones to break big goals into achievable steps.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(79,195,247,0.15)">📈</div>
+      <h3>Progress Logging</h3>
+      <p>Log updates with notes anytime. See your progress visualized as charts and watch your completion percentage grow.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(244,114,182,0.15)">⚡</div>
+      <h3>XP & Leveling System</h3>
+      <p>Earn XP for completing goals and hitting milestones. Level up as you build momentum and stay motivated.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(52,211,153,0.15)">🔔</div>
+      <h3>Deadline Tracking</h3>
+      <p>Never miss a deadline. Goals are flagged as on-track, in-progress, or overdue so you always know where to focus.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(251,191,36,0.15)">📊</div>
+      <h3>Analytics Dashboard</h3>
+      <p>Category breakdowns, weekly activity charts, and completion rates give you a full picture of your performance.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(124,110,245,0.15)">🏆</div>
+      <h3>Achievement History</h3>
+      <p>Every completed goal lives in your profile. Reflect on what you've accomplished and stay inspired to do more.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <h2>Ready to forge your goals?</h2>
+  <p>Free to use. No credit card. Start in 30 seconds.</p>
+  <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Create your account →</a>
+</section>
+
+<footer>
+  &copy; 2025 GoalForge &mdash; Personal Goal Tracking System &mdash; College Mini Project
+</footer>
+
+</body>
+</html>

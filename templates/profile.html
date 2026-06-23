@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Profile — GoalForge{% endblock %}
+
+{% block head %}
+<style>
+  .profile-hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 2rem; margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;
+  }
+
+  .avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 900;
+    color: #fff; flex-shrink: 0;
+  }
+
+  .profile-info h2 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; }
+  .profile-info p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+  .level-block { margin-top: 0.75rem; }
+  .level-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .level-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .level-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; color: var(--accent); }
+
+  .stat-pills { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+  .stat-pill {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 99px; padding: 0.4rem 1rem;
+    font-size: 0.82rem; font-weight: 600;
+  }
+
+  .completed-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem; margin-top: 0.25rem;
+  }
+
+  .completed-card {
+    background: var(--surface2); border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 12px; padding: 1rem;
+  }
+
+  .comp-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; }
+  .comp-sub { font-size: 0.78rem; color: var(--muted); }
+  .comp-badge { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.6rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-hero">
+  <div class="avatar">{{ user.username[0].upper() }}</div>
+  <div class="profile-info" style="flex:1">
+    <h2>{{ user.username }}</h2>
+    <p>{{ user.email }} · Member since {{ user.created_at.strftime('%B %Y') }}</p>
+
+    <div class="level-block">
+      <div class="level-row">
+        <span class="level-label">⚡ Level {{ user.level }}</span>
+        <span class="level-val">{{ user.xp }} XP</span>
+      </div>
+      <div class="xp-bar" style="background:var(--surface2);border-radius:99px;height:8px;overflow:hidden;">
+        <div class="xp-fill" style="width:{{ user.level_progress }}%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">{{ user.level_progress }}/100 XP to next level</div>
+    </div>
+
+    <div class="stat-pills">
+      <span class="stat-pill">🎯 {{ goals|length }} Total Goals</span>
+      <span class="stat-pill" style="color:var(--success)">✅ {{ completed|length }} Completed</span>
+      <span class="stat-pill" style="color:var(--warning)">🔥 {{ goals|length - completed|length }} Active</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🏆 Completed Goals</span>
+    <span style="color:var(--muted);font-size:0.8rem">{{ completed|length }} achievement{{ 's' if completed|length != 1 }}</span>
+  </div>
+
+  {% if completed %}
+  <div class="completed-grid">
+    {% for g in completed %}
+    <a href="{{ url_for('goal_detail', goal_id=g.id) }}" style="text-decoration:none">
+      <div class="completed-card">
+        <div class="comp-title">{{ g.title }}</div>
+        <div class="comp-sub">{{ g.category }} · {{ g.target_value }} {{ g.unit }}</div>
+        <div class="comp-badge">
+          <span class="badge badge-completed">✓ Completed</span>
+          {% if g.completed_at %}<span style="font-size:.72rem;color:var(--muted)">{{ g.completed_at.strftime('%b %d, %Y') }}</span>{% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div style="text-align:center;padding:2.5rem 1rem;color:var(--muted)">
+      <div style="font-size:2.5rem;margin-bottom:.75rem">🎯</div>
+      <p>No completed goals yet. Complete a goal to see it here!</p>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="margin-top:1rem">View My Goals</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Sign In' if mode=='login' else 'Create Account' }} — GoalForge{% endblock %}
+
+{% block content %}
+<style>
+  .auth-wrap {
+    max-width: 420px; margin: 4rem auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 2.5rem;
+  }
+
+  .auth-logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    display: block; text-align: center; margin-bottom: 0.5rem;
+  }
+
+  .auth-sub { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+
+  .auth-switch { text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--muted); }
+  .auth-switch a { color: var(--accent); text-decoration: none; font-weight: 600; }
+</style>
+
+<div class="auth-wrap">
+  <span class="auth-logo">⚡ GoalForge</span>
+  <p class="auth-sub">{{ 'Welcome back. Sign in to continue.' if mode=='login' else 'Create your free account.' }}</p>
+
+  <form method="POST">
+    {% if mode == 'register' %}
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="yourname" required autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" name="email" placeholder="you@example.com" required/>
+    </div>
+    {% else %}
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="yourname" required autocomplete="username"/>
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" name="password" placeholder="••••••••" required autocomplete="{{ 'current-password' if mode=='login' else 'new-password' }}"/>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:.75rem;">
+      {{ 'Sign In' if mode=='login' else 'Create Account' }}
+    </button>
+  </form>
+
+  <p class="auth-switch">
+    {% if mode == 'login' %}
+      No account? <a href="{{ url_for('register') }}">Sign up free</a>
+    {% else %}
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    {% endif %}
+  </p>
+</div>
+{% endblock %}

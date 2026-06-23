@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% block title %}{{ goal.title }} — GoalForge{% endblock %}
+
+{% block head %}
+<style>
+  .detail-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+  @media(max-width:768px){ .detail-grid { grid-template-columns: 1fr; } }
+
+  .goal-hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 2rem; margin-bottom: 1.5rem;
+  }
+
+  .goal-hero-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+  }
+
+  .goal-h1 {
+    font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800;
+    line-height: 1.2; margin-bottom: 0.4rem;
+  }
+
+  .goal-meta-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+  .big-progress {
+    background: var(--surface2); border-radius: 99px; height: 14px;
+    overflow: hidden; margin: 1.25rem 0 0.5rem;
+  }
+
+  .big-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .8s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+
+  .big-fill::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+  .progress-labels {
+    display: flex; justify-content: space-between;
+    font-size: 0.8rem; color: var(--muted);
+  }
+
+  .progress-labels .pct {
+    font-family: 'Syne', sans-serif; font-size: 1.1rem;
+    font-weight: 800; color: var(--text);
+  }
+
+  /* Log form */
+  .log-form {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem;
+  }
+
+  .log-form h3 { font-weight: 700; margin-bottom: 1rem; font-size: 0.95rem; }
+
+  /* Milestones */
+  .milestone-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.65rem 0; border-bottom: 1px solid var(--border);
+  }
+  .milestone-item:last-child { border-bottom: none; }
+
+  .ms-check {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+  }
+
+  .ms-check.done { border-color: var(--success); background: rgba(52,211,153,0.2); }
+
+  .ms-text { flex: 1; font-size: 0.875rem; }
+  .ms-text.done { text-decoration: line-through; color: var(--muted); }
+  .ms-target { font-size: 0.75rem; color: var(--muted); }
+
+  /* Chart */
+  .chart-wrap { position: relative; height: 180px; }
+
+  /* Log history */
+  .log-entry {
+    display: flex; gap: 0.75rem; padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border); align-items: flex-start;
+  }
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-val {
+    background: rgba(124,110,245,0.1); border: 1px solid rgba(124,110,245,0.25);
+    border-radius: 6px; padding: 0.3rem 0.6rem;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem;
+    color: var(--accent); white-space: nowrap;
+  }
+
+  .log-details { flex: 1; }
+  .log-note { font-size: 0.85rem; line-height: 1.5; }
+  .log-time { font-size: 0.75rem; color: var(--muted); }
+
+  /* Action bar */
+  .action-bar { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  .info-item { display: flex; flex-direction: column; }
+  .info-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing:.04em; margin-bottom: 0.2rem; }
+  .info-val { font-weight: 600; font-size: 0.9rem; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="goal-hero">
+  <div class="goal-hero-top">
+    <div>
+      <div class="goal-h1">{{ goal.title }}</div>
+      {% if goal.description %}<p style="color:var(--muted);font-size:0.9rem;margin-top:.25rem">{{ goal.description }}</p>{% endif %}
+      <div class="goal-meta-row">
+        <span class="badge badge-{{ goal.status }}">{{ goal.status }}</span>
+        <span class="badge badge-{{ goal.priority }}">{{ goal.priority }} priority</span>
+        <span class="badge" style="background:rgba(124,110,245,0.1);color:var(--accent)">{{ goal.category }}</span>
+      </div>
+    </div>
+    <div class="action-bar">
+      <a href="{{ url_for('edit_goal', goal_id=goal.id) }}" class="btn btn-secondary btn-sm">✏️ Edit</a>
+      <form method="POST" action="{{ url_for('delete_goal', goal_id=goal.id) }}"
+            onsubmit="return confirm('Delete this goal?')">
+        <button class="btn btn-danger btn-sm">🗑 Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">Progress</span>
+      <span class="info-val">{{ goal.current_value }} / {{ goal.target_value }} {{ goal.unit }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Deadline</span>
+      <span class="info-val">
+        {% if goal.deadline %}
+          {{ goal.deadline.strftime('%b %d, %Y') }}
+          ({% if goal.days_left is not none and goal.days_left >= 0 %}{{ goal.days_left }}d left{% else %}overdue{% endif %})
+        {% else %}No deadline{% endif %}
+      </span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Milestones</span>
+      <span class="info-val">{{ goal.milestones|selectattr('achieved')|list|length }} / {{ goal.milestones|length }} done</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Created</span>
+      <span class="info-val">{{ goal.created_at.strftime('%b %d, %Y') }}</span>
+    </div>
+  </div>
+
+  <div class="big-progress">
+    <div class="big-fill" style="width:{{ goal.progress_pct }}%;
+         {% if goal.status == 'completed' %}background:var(--success){% elif goal.status == 'overdue' %}background:var(--danger){% endif %}"></div>
+  </div>
+  <div class="progress-labels">
+    <span>0 {{ goal.unit }}</span>
+    <span class="pct">{{ goal.progress_pct }}%</span>
+    <span>{{ goal.target_value }} {{ goal.unit }}</span>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+    <!-- Log Progress -->
+    <div class="log-form">
+      <h3>📝 Log Progress</h3>
+      <form method="POST" action="{{ url_for('log_progress', goal_id=goal.id) }}">
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label>Current Value ({{ goal.unit }})</label>
+            <input type="number" name="value" step="0.1" placeholder="{{ goal.current_value }}"
+                   min="0" required/>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Note (optional)</label>
+            <input type="text" name="note" placeholder="How did it go?"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:1rem">Log Update</button>
+      </form>
+    </div>
+
+    <!-- Progress Chart -->
+    {% if logs %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">Progress Over Time</span></div>
+      <div class="chart-wrap">
+        <canvas id="progressChart"></canvas>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Log History -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Update History</span>
+        <span style="color:var(--muted);font-size:0.8rem">{{ logs|length }} entries</span>
+      </div>
+      {% if logs %}
+        {% for log in logs %}
+        <div class="log-entry">
+          <div class="log-val">{{ log.value }} {{ goal.unit }}</div>
+          <div class="log-details">
+            {% if log.note %}<div class="log-note">{{ log.note }}</div>{% endif %}
+            <div class="log-time">{{ log.logged_at.strftime('%b %d, %Y at %H:%M') }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--muted);font-size:0.875rem">No updates yet. Log your first progress!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+    <!-- Milestones -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">🏁 Milestones</span></div>
+      {% if goal.milestones %}
+        {% for m in goal.milestones %}
+        <div class="milestone-item">
+          <div class="ms-check {{ 'done' if m.achieved }}">{{ '✓' if m.achieved else '' }}</div>
+          <div style="flex:1">
+            <div class="ms-text {{ 'done' if m.achieved }}">{{ m.title }}</div>
+            {% if m.target_value %}<div class="ms-target">Target: {{ m.target_value }} {{ goal.unit }}</div>{% endif %}
+            {% if m.achieved and m.achieved_at %}
+            <div class="ms-target">Achieved {{ m.achieved_at.strftime('%b %d') }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem">No milestones yet.</p>
+      {% endif %}
+
+      <!-- Add milestone -->
+      <form method="POST" action="{{ url_for('add_milestone', goal_id=goal.id) }}" style="margin-top:0.75rem">
+        <div class="form-group" style="margin-bottom:0.5rem">
+          <input type="text" name="title" placeholder="New milestone…" required/>
+        </div>
+        <div class="form-group" style="margin-bottom:0.5rem">
+          <input type="number" name="target_value" placeholder="Target value (optional)" step="0.1"/>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="width:100%;justify-content:center">+ Add Milestone</button>
+      </form>
+    </div>
+
+    <!-- Quick complete -->
+    {% if not goal.completed %}
+    <button onclick="toggleComplete()" class="btn btn-success" style="width:100%;justify-content:center;padding:.75rem">
+      ✅ Mark as Completed
+    </button>
+    {% else %}
+    <div style="background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:12px;padding:1rem;text-align:center">
+      <div style="font-size:1.5rem;margin-bottom:.25rem">🎉</div>
+      <div style="font-weight:700;color:var(--success)">Goal Completed!</div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:.25rem">{{ goal.completed_at.strftime('%b %d, %Y') if goal.completed_at else '' }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartLabels = {{ chart_labels|safe }};
+const chartValues = {{ chart_values|safe }};
+
+if (chartLabels.length > 0) {
+  const ctx = document.getElementById('progressChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: chartLabels,
+      datasets: [{
+        label: 'Progress',
+        data: chartValues,
+        borderColor: '#7c6ef5',
+        backgroundColor: 'rgba(124,110,245,0.08)',
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#7c6ef5',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#2a2a3a' }, ticks: { color: '#6b6b85', font: { family: 'Space Grotesk' } } },
+        y: { grid: { color: '#2a2a3a' }, ticks: { color: '#6b6b85', font: { family: 'Space Grotesk' } } }
+      }
+    }
+  });
+}
+
+async function toggleComplete() {
+  const res = await fetch("{{ url_for('api_toggle_complete', goal_id=goal.id) }}", { method: 'POST' });
+  if (res.ok) location.reload();
+}
+</script>
+{% endblock %}
